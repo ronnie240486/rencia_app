@@ -1041,6 +1041,11 @@ export function registerApiRoutes(app: Express) {
       const expired = device.dataExpiracao != null && new Date(device.dataExpiracao) < now;
 
       // Atualizar status automaticamente se expirado
+      // Cliente renovado no painel (data futura) mas ainda marcado "Expirado": volta a Liberado.
+      if (!expired && device.dataExpiracao != null && device.status === "Expirado") {
+        await db.update(devices).set({ status: "Liberado" }).where(eq(devices.id, device.id));
+        device.status = "Liberado";
+      }
       if (expired && device.status !== "Expirado") {
         await db
           .update(devices)
@@ -1691,6 +1696,16 @@ export function registerApiRoutes(app: Express) {
       const device = result[0];
       const now = new Date();
       const expired = device.dataExpiracao != null && new Date(device.dataExpiracao) < now;
+
+      // Cliente renovado no painel (data futura) mas ainda marcado "Expirado": volta a Liberado.
+
+      if (!expired && device.dataExpiracao != null && device.status === "Expirado") {
+
+        await db.update(devices).set({ status: "Liberado" }).where(eq(devices.id, device.id));
+
+        device.status = "Liberado";
+
+      }
 
       if (expired && device.status !== "Expirado") {
         await db.update(devices).set({ status: "Expirado" }).where(eq(devices.id, device.id));
@@ -3036,6 +3051,11 @@ export function registerApiRoutes(app: Express) {
       const expirationNotice = buildApkExpirationNotice(device, now);
 
       // Atualizar status se expirado
+      // Cliente renovado no painel (data futura) mas ainda marcado "Expirado": volta a Liberado.
+      if (!expired && device.dataExpiracao != null && device.status === "Expirado") {
+        await db.update(devices).set({ status: "Liberado" }).where(eq(devices.id, device.id));
+        device.status = "Liberado";
+      }
       if (expired && device.status !== "Expirado") {
         await db.update(devices).set({ status: "Expirado" }).where(eq(devices.id, device.id));
         device.status = "Expirado";
@@ -4523,6 +4543,11 @@ export function registerApiRoutes(app: Express) {
       const expired = device.dataExpiracao != null && new Date(device.dataExpiracao) < now;
 
       // Se expirou, atualizar status
+      // Cliente renovado no painel (data futura) mas ainda marcado "Expirado": volta a Liberado.
+      if (!expired && device.dataExpiracao != null && device.status === "Expirado") {
+        await db.update(devices).set({ status: "Liberado" }).where(eq(devices.id, device.id));
+        device.status = "Liberado";
+      }
       if (expired && device.status !== "Expirado") {
         await db.update(devices).set({ status: "Expirado" }).where(eq(devices.id, device.id));
         device.status = "Expirado";

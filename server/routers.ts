@@ -1138,6 +1138,11 @@ export const appRouter = router({
         const data = { ...rest, ...(normalizedMac ? { mac: normalizedMac } : {}) };
         const device = await getDeviceById(id, ctx.user.id);
         if (!device) throw new TRPCError({ code: "NOT_FOUND", message: "Device não encontrado." });
+        // Renovou a data (futura) de um cliente "Expirado": libera de novo, senão o app segue bloqueado.
+        if (data.dataExpiracao && new Date(`${String(data.dataExpiracao).slice(0, 10)}T23:59:59`).getTime() >= Date.now()
+            && (data.status === undefined || data.status === "Expirado") && device.status === "Expirado") {
+          data.status = "Liberado";
+        }
         if (input.app !== undefined && input.app !== device.app) {
           const db = await getDb();
           if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
@@ -1185,6 +1190,9 @@ export const appRouter = router({
         if (input.urlM3u8) updateData.urlM3u8 = input.urlM3u8;
         if (input.dataExpiracao) updateData.dataExpiracao = dateOnlyForDatabase(input.dataExpiracao);
         await db.update(devices).set(updateData).where(and(eq(devices.ownerId, ctx.user.id), inArray(devices.id, input.ids)));
+        if (input.dataExpiracao && !input.status && new Date(`${input.dataExpiracao.slice(0, 10)}T23:59:59`).getTime() >= Date.now()) {
+          await db.update(devices).set({ status: "Liberado" }).where(and(eq(devices.ownerId, ctx.user.id), inArray(devices.id, input.ids), eq(devices.status, "Expirado")));
+        }
         if (input.status === "Bloqueado") {
           await queueSyncAccessCommands(ctx.user.id, selectedDevices.filter((device) => device.status !== "Bloqueado").map((device) => device.id));
         }
